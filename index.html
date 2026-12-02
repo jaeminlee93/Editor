@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>짤공방 — 이미지에 문구 얹기</title>
+<meta name="description" content="이미지를 넣고 위·아래 문구를 얹어 1:1, 4:5, 9:16 짤을 만드는 도구">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Jua&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <!-- Top navigation: brand · ratio tabs · actions -->
+  <header class="nav">
+    <div class="brand">
+      <svg class="brand-mark" aria-hidden="true" viewBox="0 0 32 32" width="32" height="32">
+        <rect width="32" height="32" rx="9" fill="#0066FF"/>
+        <rect x="7" y="9" width="18" height="14" rx="3" fill="none" stroke="#fff" stroke-width="2"/>
+        <path d="m9.5 20.5 4.2-4.2 3 3 2.3-2.3 3.5 3.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M17 4.5h9.5a2 2 0 0 1 2 2V11a2 2 0 0 1-2 2h-5l-3 2.5V13H17a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2Z" fill="#fff"/>
+        <path d="M18.5 7.5h6.5M18.5 10h4" stroke="#0066FF" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <h1>짤공방</h1>
+    </div>
+
+    <fieldset class="ratio-tabs" id="ratio-group">
+      <legend class="sr-only">비율</legend>
+      <label><input type="radio" name="ratio" value="1:1" checked><span>1:1</span></label>
+      <label><input type="radio" name="ratio" value="4:5"><span>4:5</span></label>
+      <label><input type="radio" name="ratio" value="9:16"><span>9:16</span></label>
+    </fieldset>
+
+    <div class="nav-actions">
+      <button type="button" id="undo-btn" class="icon-btn" aria-label="되돌리기" aria-keyshortcuts="Control+Z" data-tip="되돌리기 (Ctrl+Z)" disabled>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" id="redo-btn" class="icon-btn" aria-label="다시 하기" aria-keyshortcuts="Control+Shift+Z Control+Y" data-tip="다시 하기 (Ctrl+Shift+Z)" disabled>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <button type="button" id="add-text-btn" class="ghost-btn add-btn" data-tip="텍스트 상자 추가">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span class="btn-text">텍스트</span>
+      </button>
+      <button type="button" id="tpl-btn" class="ghost-btn" aria-expanded="false" aria-controls="tpl-drawer">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span class="btn-text">템플릿</span>
+      </button>
+      <div class="menu-wrap">
+        <button type="button" id="export-btn" class="primary-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu">
+          <span>내보내기</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="menu" id="export-menu" role="menu" aria-labelledby="export-btn" hidden>
+          <button type="button" role="menuitem" class="menu-item" data-format="png" tabindex="-1">
+            <span class="menu-title">PNG 받기</span><span class="menu-sub">선명하게, 투명 배경 유지</span>
+          </button>
+          <button type="button" role="menuitem" class="menu-item" data-format="jpeg" tabindex="-1">
+            <span class="menu-title">JPEG 받기</span><span class="menu-sub">용량 작게, 투명은 흰색으로</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- One floating panel with accordion sections -->
+    <aside class="panel" aria-label="편집 패널">
+      <div class="panel-scroll" id="panel-scroll">
+        <h2 class="acc-h" style="--after: 4">
+          <button type="button" class="acc-btn" id="acc-layers-btn" aria-expanded="true" aria-controls="acc-layers">
+            <span class="acc-title">레이어</span>
+            <span class="acc-meta" id="acc-layers-meta"></span>
+            <svg class="chev" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </h2>
+        <div class="acc-body" id="acc-layers" role="region" aria-labelledby="acc-layers-btn">
+          <ul class="layer-list" id="layer-list" aria-label="레이어 목록. 위에 있을수록 앞에 보여요. 끌거나 앞으로/뒤로 버튼으로 순서를 바꿔요."></ul>
+        </div>
+
+        <h2 class="acc-h" style="--after: 3">
+          <button type="button" class="acc-btn" id="acc-text-btn" aria-expanded="true" aria-controls="acc-text">
+            <span class="acc-title">텍스트</span>
+            <span class="acc-meta" id="acc-text-meta"></span>
+            <svg class="chev" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </h2>
+        <div class="acc-body" id="acc-text" role="region" aria-labelledby="acc-text-btn">
+          <div class="no-text" id="no-text" hidden>
+            <p class="hint">텍스트 상자가 없어요.</p>
+            <button type="button" class="soft-btn" id="no-text-add">＋ 텍스트 추가</button>
+          </div>
+          <div class="text-fields" id="text-fields">
+          <p class="warn" id="overflow-warn" role="status" hidden>문구가 영역을 넘어요. 글자 크기나 폭을 줄이거나 위치를 옮겨 보세요.</p>
+          <div class="field">
+            <label for="t-content" class="sr-only">내용</label><span class="warn-badge" id="warn-badge" hidden>영역 넘침</span>
+            <textarea id="t-content" rows="1" placeholder="문구를 입력하세요 (Enter로 줄바꿈)"></textarea>
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="t-size-num">글자 크기</label>
+              <span class="val"><input type="number" id="t-size-num" class="val-input" min="16" max="200" step="1"><span class="unit" aria-hidden="true">px</span></span>
+            </div>
+            <input type="range" id="t-size" min="16" max="200" step="1" aria-label="글자 크기 슬라이더">
+          </div>
+          <div class="field">
+            <label class="label" for="t-color-hex">글자 색</label>
+            <div class="color-field">
+              <input type="color" id="t-color" aria-label="글자 색 고르기">
+              <input type="text" id="t-color-hex" class="hex" maxlength="7" spellcheck="false" autocomplete="off">
+            </div>
+          </div>
+          <div class="field">
+            <label class="label" for="t-font">글꼴</label>
+            <select id="t-font" class="select">
+              <option value="Black Han Sans">검은고딕</option>
+              <option value="Do Hyeon">배민 도현</option>
+              <option value="Jua">배민 주아</option>
+              <option value="Pretendard">Pretendard</option>
+            </select>
+          </div>
+          <fieldset class="field" id="align-group">
+            <legend class="label">정렬</legend>
+            <div class="seg seg-3">
+              <label><input type="radio" name="align" value="left"><span>왼쪽</span></label>
+              <label><input type="radio" name="align" value="center"><span>가운데</span></label>
+              <label><input type="radio" name="align" value="right"><span>오른쪽</span></label>
+            </div>
+          </fieldset>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="t-opacity-num">불투명도</label>
+              <span class="val"><input type="number" id="t-opacity-num" class="val-input" min="0" max="100" step="1"><span class="unit" aria-hidden="true">%</span></span>
+            </div>
+            <input type="range" id="t-opacity" min="0" max="100" step="1" aria-label="불투명도 슬라이더">
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="t-lh-num">줄 간격</label>
+              <span class="val"><input type="number" id="t-lh-num" class="val-input" min="0.8" max="2" step="0.05"><span class="unit" aria-hidden="true">배</span></span>
+            </div>
+            <input type="range" id="t-lh" min="0.8" max="2" step="0.05" aria-label="줄 간격 슬라이더">
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="t-ls-num">자간</label>
+              <span class="val"><input type="number" id="t-ls-num" class="val-input" min="-10" max="40" step="1"><span class="unit" aria-hidden="true">px</span></span>
+            </div>
+            <input type="range" id="t-ls" min="-10" max="40" step="1" aria-label="자간 슬라이더">
+          </div>
+          </div>
+        </div>
+
+        <h2 class="acc-h" style="--after: 2">
+          <button type="button" class="acc-btn" id="acc-fx-btn" aria-expanded="false" aria-controls="acc-fx">
+            <span class="acc-title">효과</span>
+            <span class="acc-meta" id="acc-fx-meta"></span>
+            <svg class="chev" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </h2>
+        <div class="acc-body" id="acc-fx" role="region" aria-labelledby="acc-fx-btn" hidden>
+          <div class="fx-group" id="fx-stroke">
+            <div class="label-row">
+              <label class="switch"><input type="checkbox" id="t-stroke"><span class="label label-strong">외곽선</span><span class="switch-ui" aria-hidden="true"></span></label>
+            </div>
+            <div class="fx-body">
+          <div class="field">
+            
+            <div class="color-field">
+              <input type="color" id="t-stroke-color" aria-label="외곽선 색 고르기">
+              <input type="text" id="t-stroke-color-hex" class="hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="외곽선 색 (#RRGGBB)">
+            </div>
+          </div>
+            <div class="mini">
+              <div class="label-row"><label class="label label-sm" for="t-stroke-w-num">두께</label><span class="val"><input type="number" id="t-stroke-w-num" class="val-input" min="0" max="30" step="1"><span class="unit" aria-hidden="true">px</span></span></div>
+              <input type="range" id="t-stroke-w" min="0" max="30" step="1" aria-label="두께 슬라이더">
+            </div>
+            </div>
+          </div>
+          <div class="fx-group" id="fx-shadow">
+            <div class="label-row">
+              <label class="switch"><input type="checkbox" id="t-shadow"><span class="label label-strong">그림자</span><span class="switch-ui" aria-hidden="true"></span></label>
+            </div>
+            <div class="fx-body">
+          <div class="field">
+            
+            <div class="color-field">
+              <input type="color" id="t-shadow-color" aria-label="그림자 색 고르기">
+              <input type="text" id="t-shadow-color-hex" class="hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="그림자 색 (#RRGGBB)">
+            </div>
+          </div>
+            <div class="mini">
+              <div class="label-row"><label class="label label-sm" for="t-shadow-blur-num">그림자 번짐</label><span class="val"><input type="number" id="t-shadow-blur-num" class="val-input" min="0" max="40" step="1"><span class="unit" aria-hidden="true">px</span></span></div>
+              <input type="range" id="t-shadow-blur" min="0" max="40" step="1" aria-label="그림자 번짐 슬라이더">
+            </div>
+            <div class="mini">
+              <div class="label-row"><label class="label label-sm" for="t-shadow-x-num">가로 거리</label><span class="val"><input type="number" id="t-shadow-x-num" class="val-input" min="-50" max="50" step="1"><span class="unit" aria-hidden="true">px</span></span></div>
+              <input type="range" id="t-shadow-x" min="-50" max="50" step="1" aria-label="가로 거리 슬라이더">
+            </div>
+            <div class="mini">
+              <div class="label-row"><label class="label label-sm" for="t-shadow-y-num">세로 거리</label><span class="val"><input type="number" id="t-shadow-y-num" class="val-input" min="-50" max="50" step="1"><span class="unit" aria-hidden="true">px</span></span></div>
+              <input type="range" id="t-shadow-y" min="-50" max="50" step="1" aria-label="세로 거리 슬라이더">
+            </div>
+            </div>
+          </div>
+          <div class="fx-group" id="fx-bg">
+            <div class="label-row">
+              <label class="switch"><input type="checkbox" id="t-bg"><span class="label label-strong">배경 상자</span><span class="switch-ui" aria-hidden="true"></span></label>
+            </div>
+            <div class="fx-body">
+          <div class="field">
+            
+            <div class="color-field">
+              <input type="color" id="t-bg-color" aria-label="배경 상자 색 고르기">
+              <input type="text" id="t-bg-color-hex" class="hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="배경 상자 색 (#RRGGBB)">
+            </div>
+          </div>
+            <div class="mini">
+              <div class="label-row"><label class="label label-sm" for="t-bg-opacity-num">상자 불투명도</label><span class="val"><input type="number" id="t-bg-opacity-num" class="val-input" min="0" max="100" step="1"><span class="unit" aria-hidden="true">%</span></span></div>
+              <input type="range" id="t-bg-opacity" min="0" max="100" step="1" aria-label="상자 불투명도 슬라이더">
+            </div>
+            <div class="mini">
+              <div class="label-row"><label class="label label-sm" for="t-bg-pad-num">여백</label><span class="val"><input type="number" id="t-bg-pad-num" class="val-input" min="0" max="80" step="1"><span class="unit" aria-hidden="true">px</span></span></div>
+              <input type="range" id="t-bg-pad" min="0" max="80" step="1" aria-label="여백 슬라이더">
+            </div>
+            <div class="mini">
+              <div class="label-row"><label class="label label-sm" for="t-bg-radius-num">모서리</label><span class="val"><input type="number" id="t-bg-radius-num" class="val-input" min="0" max="80" step="1"><span class="unit" aria-hidden="true">px</span></span></div>
+              <input type="range" id="t-bg-radius" min="0" max="80" step="1" aria-label="모서리 슬라이더">
+            </div>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="acc-h" style="--after: 1">
+          <button type="button" class="acc-btn" id="acc-pos-btn" aria-expanded="false" aria-controls="acc-pos">
+            <span class="acc-title">위치와 회전</span>
+            <span class="acc-meta" id="acc-pos-meta"></span>
+            <svg class="chev" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </h2>
+        <div class="acc-body" id="acc-pos" role="region" aria-labelledby="acc-pos-btn" hidden>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="t-x-num">가로 위치 <span class="label-note">상자 가운데</span></label>
+              <span class="val"><input type="number" id="t-x-num" class="val-input" min="0" max="100" step="1"><span class="unit" aria-hidden="true">%</span></span>
+            </div>
+            <input type="range" id="t-x" min="0" max="100" step="1" aria-label="가로 위치 슬라이더">
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="t-y-num">세로 위치 <span class="label-note"><span id="t-y-hint">윗변 기준</span></span></label>
+              <span class="val"><input type="number" id="t-y-num" class="val-input" min="0" max="100" step="1"><span class="unit" aria-hidden="true">%</span></span>
+            </div>
+            <input type="range" id="t-y" min="0" max="100" step="1" aria-label="세로 위치 슬라이더">
+          </div>
+          <fieldset class="field" id="anchor-group">
+            <legend class="label">세로 기준</legend>
+            <div class="seg seg-3">
+              <label><input type="radio" name="anchor" value="top"><span>윗변</span></label>
+              <label><input type="radio" name="anchor" value="center"><span>가운데</span></label>
+              <label><input type="radio" name="anchor" value="bottom"><span>아랫변</span></label>
+            </div>
+          </fieldset>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="t-w-num">폭 <span class="label-note">넘으면 줄바꿈</span></label>
+              <span class="val"><input type="number" id="t-w-num" class="val-input" min="30" max="100" step="1"><span class="unit" aria-hidden="true">%</span></span>
+            </div>
+            <input type="range" id="t-w" min="30" max="100" step="1" aria-label="폭 슬라이더">
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="t-rot-num">회전</label>
+              <span class="val"><input type="number" id="t-rot-num" class="val-input" min="-180" max="180" step="1"><span class="unit" aria-hidden="true">°</span></span>
+            </div>
+            <input type="range" id="t-rot" min="-180" max="180" step="1" aria-label="회전 슬라이더">
+          </div>
+          <button type="button" class="soft-btn soft-btn-quiet" id="t-rot-reset">회전 0°로</button>
+        </div>
+
+        <h2 class="acc-h" style="--after: 0">
+          <button type="button" class="acc-btn" id="acc-image-btn" aria-expanded="false" aria-controls="acc-image">
+            <span class="acc-title">이미지</span>
+            <span class="acc-meta" id="file-name">이미지 없음</span>
+            <svg class="chev" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </h2>
+        <div class="acc-body" id="acc-image" role="region" aria-labelledby="acc-image-btn" hidden>
+          <div class="btn-row">
+            <button type="button" id="pick-btn" class="soft-btn"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="m4 18 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span id="pick-btn-text">이미지 넣기</span></button>
+            <button type="button" id="remove-btn" class="soft-btn soft-btn-quiet" disabled>이미지 빼기</button>
+          </div>
+          <fieldset class="field" id="fit-group">
+            <legend class="label">채우기 방식</legend>
+            <div class="seg seg-2">
+              <label><input type="radio" name="fit" value="cover" checked><span>꽉 채우기</span></label>
+              <label><input type="radio" name="fit" value="contain"><span>전체 보이기</span></label>
+            </div>
+          </fieldset>
+          <div class="field">
+            <label class="label" for="bg-hex">배경색</label>
+            <div class="color-field">
+              <input type="color" id="bg-color" aria-label="배경색 고르기">
+              <input type="text" id="bg-hex" class="hex" maxlength="7" spellcheck="false" autocomplete="off">
+            </div>
+            <label class="check"><input type="checkbox" id="bg-transparent"><span>투명 배경 <span class="label-note">PNG만 유지, JPEG는 흰색</span></span></label>
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="img-x-num">이미지 가로 위치</label>
+              <span class="val"><input type="number" id="img-x-num" class="val-input" min="0" max="100" step="1"><span class="unit" aria-hidden="true">%</span></span>
+            </div>
+            <input type="range" id="img-x" min="0" max="100" step="1" aria-label="이미지 가로 위치 슬라이더">
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="img-y-num">이미지 세로 위치</label>
+              <span class="val"><input type="number" id="img-y-num" class="val-input" min="0" max="100" step="1"><span class="unit" aria-hidden="true">%</span></span>
+            </div>
+            <input type="range" id="img-y" min="0" max="100" step="1" aria-label="이미지 세로 위치 슬라이더">
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="img-zoom-num">확대·축소</label>
+              <span class="val"><input type="number" id="img-zoom-num" class="val-input" min="50" max="300" step="1"><span class="unit" aria-hidden="true">%</span></span>
+            </div>
+            <input type="range" id="img-zoom" min="50" max="300" step="1" aria-label="확대·축소 슬라이더">
+          </div>
+          <div class="field">
+            <span class="label" id="img-tf-label">회전과 뒤집기</span>
+            <div class="tool-row" role="group" aria-labelledby="img-tf-label">
+              <button type="button" class="tool-btn" id="img-rot-btn" aria-label="이미지 90도 회전"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>90° 회전</span></button>
+              <button type="button" class="tool-btn" id="img-flipx" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v18M8 7 3 12l5 5V7ZM16 7l5 5-5 5V7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>좌우</span></button>
+              <button type="button" class="tool-btn" id="img-flipy" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M3 12h18M7 8l5-5 5 5H7ZM7 16l5 5 5-5H7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>상하</span></button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="img-bright-num">밝기</label>
+              <span class="val"><input type="number" id="img-bright-num" class="val-input" min="-100" max="100" step="1"></span>
+            </div>
+            <input type="range" id="img-bright" min="-100" max="100" step="1" aria-label="밝기 슬라이더">
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="img-contrast-num">대비</label>
+              <span class="val"><input type="number" id="img-contrast-num" class="val-input" min="-100" max="100" step="1"></span>
+            </div>
+            <input type="range" id="img-contrast" min="-100" max="100" step="1" aria-label="대비 슬라이더">
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="img-sat-num">채도</label>
+              <span class="val"><input type="number" id="img-sat-num" class="val-input" min="-100" max="100" step="1"></span>
+            </div>
+            <input type="range" id="img-sat" min="-100" max="100" step="1" aria-label="채도 슬라이더">
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label class="label" for="img-blur-num">이미지 흐림</label>
+              <span class="val"><input type="number" id="img-blur-num" class="val-input" min="0" max="20" step="1"><span class="unit" aria-hidden="true">px</span></span>
+            </div>
+            <input type="range" id="img-blur" min="0" max="20" step="1" aria-label="이미지 흐림 슬라이더">
+          </div>
+          <button type="button" class="soft-btn soft-btn-quiet" id="img-reset">이미지 조정 처음대로</button>
+        </div>
+
+        <footer class="app-footer">
+          <span>이재민</span>
+          <a href="https://github.com/jaeminlee93/meme-maker" rel="noopener">GitHub에서 소스 보기</a>
+        </footer>
+      </div>
+      <input type="file" id="file-input" class="sr-only" accept="image/png,image/jpeg" tabindex="-1" aria-hidden="true">
+    </aside>
+
+    <!-- Canvas area -->
+    <main class="canvas-area" id="canvas-area" aria-labelledby="canvas-heading">
+      <h2 id="canvas-heading" class="sr-only">캔버스</h2>
+      <div class="stage" id="stage">
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="preview" tabindex="0" width="1080" height="1080" role="img"
+            aria-label="짤 미리보기. 선택한 텍스트는 화살표 키로 옮기고(Shift는 5%씩) Delete로 지우고 Ctrl+D로 복제해요."></canvas>
+          <div class="overlay" id="overlay" aria-hidden="true">
+            <div class="ghosts" id="ghosts"></div>
+            <div class="sel-image" id="sel-image" hidden></div>
+            <div class="sel-frame" id="sel-frame" hidden>
+              <div class="sel-box" id="sel-box"></div>
+              <div class="rot-stem" id="rot-stem"></div>
+              <div class="handle h-rot" id="h-rot" title="끌어서 회전 (Shift: 15°씩)"></div>
+              <div class="handle h-width" id="h-width" title="끌어서 폭 조절"></div>
+            </div>
+            <div class="guides" id="guides"></div>
+          </div>
+          <div class="empty-state" id="empty-state">
+            <div class="empty-inner">
+              <svg class="empty-art" aria-hidden="true" viewBox="0 0 200 150" width="168" height="126">
+                <rect x="18" y="34" width="132" height="100" rx="16" fill="#EAF2FF"/>
+                <rect x="18" y="34" width="132" height="100" rx="16" fill="none" stroke="#B8D3FF" stroke-width="2"/>
+                <circle cx="54" cy="66" r="11" fill="#FFC94D"/>
+                <path d="M18 116 58 82l26 22 20-16 46 34v4a16 16 0 0 1-16 16H34a16 16 0 0 1-16-16Z" fill="#7FB0FF"/>
+                <path d="M18 122 46 102l22 16 18-10 30 26H34a16 16 0 0 1-16-12Z" fill="#3D86FF"/>
+                <path d="M118 10h60a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30l-16 14V64h-14a12 12 0 0 1-12-12V22a12 12 0 0 1 12-12Z" fill="#0066FF"/>
+                <path d="M122 30h50M122 44h32" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+              </svg>
+              <p class="empty-title" id="empty-title">이미지에 문구를 얹어 보세요</p>
+              <p class="empty-desc" id="empty-desc">이미지를 끌어다 놓거나 버튼으로 고르세요.<br>PNG·JPEG, 10MB 이하</p>
+              <div class="empty-actions">
+                <button type="button" class="primary-btn primary-btn-lg" id="empty-pick">이미지 고르기</button>
+                <button type="button" class="soft-btn soft-btn-lg" id="empty-add-text">＋ 텍스트</button>
+              </div>
+              <p class="empty-kbd" id="empty-kbd"><kbd>Ctrl</kbd>+<kbd>V</kbd>로 붙여 넣기도 돼요</p>
+              <p class="drop-hint" id="draft-hint" hidden>지난번 문구와 설정은 그대로 있어요. 이미지만 다시 넣어 주세요.</p>
+            </div>
+          </div>
+          <div class="drag-over" id="drag-over" aria-hidden="true"><span>여기에 놓으면 이미지가 바뀌어요</span></div>
+        </div>
+      </div>
+      <div class="msg-slot">
+        <div id="status" class="status" role="status" aria-live="polite" hidden>
+          <span id="status-text" class="status-text"></span>
+          <button type="button" id="status-action" class="status-action" hidden>되돌리기</button>
+          <button type="button" id="status-close" class="status-close" aria-label="알림 닫기">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <p class="canvas-hint" id="canvas-hint"><span id="hint-text">텍스트를 눌러 고르고 끌어서 옮기기</span><span class="hint-gap" aria-hidden="true"></span>받는 파일 <strong id="out-size">1080×1080</strong></p>
+      </div>
+
+      <!-- Templates drawer -->
+      <aside class="drawer" id="tpl-drawer" role="dialog" aria-modal="false" aria-labelledby="tpl-heading" hidden>
+        <div class="drawer-head">
+          <h2 id="tpl-heading">템플릿</h2>
+          <button type="button" class="icon-btn" id="tpl-close" aria-label="템플릿 패널 닫기" data-tip="닫기 (Esc)">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="drawer-body">
+          <p class="hint">이미지는 빼고 문구, 비율, 채우기 설정만 이 브라우저에 저장해요.</p>
+          <form class="tpl-save" id="tpl-save-form" novalidate>
+            <label class="label" for="tpl-name">지금 설정을 템플릿으로 저장</label>
+            <input type="text" id="tpl-name" class="input" placeholder="템플릿 1" autocomplete="off">
+            <button type="submit" class="primary-btn primary-btn-block">저장</button>
+          </form>
+          <h3 class="tpl-list-head">저장된 템플릿 <span id="tpl-count" class="count">0</span></h3>
+          <ul class="tpl-list" id="tpl-list"></ul>
+          <p class="tpl-empty" id="tpl-empty">아직 저장한 템플릿이 없어요. 이름을 비워 두고 저장하면 번호를 붙여 줘요.</p>
+        </div>
+        <div class="drawer-foot">
+          <button type="button" id="tpl-import-btn" class="soft-btn">JSON 가져오기</button>
+          <button type="button" id="tpl-export-btn" class="soft-btn">JSON 내보내기</button>
+          <input type="file" id="tpl-import-input" class="sr-only" accept="application/json,.json" tabindex="-1" aria-hidden="true">
+        </div>
+      </aside>
+    </main>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
